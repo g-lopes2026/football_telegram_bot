@@ -1,0 +1,21 @@
+[
+  {
+    "name": "pressao_ao_vivo",
+    "mode": "live",
+    "conditions": [
+      {"field": "minute", "op": ">=", "value": 20},
+      {"field": "minute", "op": "<=", "value": 75},
+      {"field": "home_possession", "op": ">=", "value": 60},
+      {"field": "home_shots_on_target", "op": ">=", "value": 5}
+    ]
+  },
+  {
+    "name": "forma_ofensiva_prejogo",
+    "mode": "prematch",
+    "conditions": [
+      {"field": "home_form_goals_for_avg", "op": ">=", "value": 1.5},
+      {"field": "away_form_goals_against_avg", "op": ">=", "value": 1.5},
+      {"field": "home_form_games", "op": ">=", "value": 3}
+    ]
+  }
+]
