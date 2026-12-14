@@ -2,7 +2,7 @@
 
 Bot em Python que consulta uma API de futebol, aplica **critérios estatísticos configuráveis** e envia alertas no Telegram, em dois modos: **pré-jogo** e **ao vivo**. Ele reporta dados observados e nunca garante resultados.
 
-> **Status de verificação:** os testes automatizados (29, com dados fictícios) foram executados e passaram para a lógica de análise, banco, notificações, agendamento e cliente da API (com transporte simulado). **Não foram executados** contra o Telegram real nem contra a API-Football real (exigem suas credenciais e internet). Faça o roteiro da seção 7 antes de usar.
+> **Status de verificação:** > **Status de verificação:** os testes automatizados (29, com dados fictícios) passaram para a lógica de análise, banco, notificações, agendamento e cliente da API. O sistema também foi validado em **ambiente real** com a API-Football v3 e Telegram (veja os resultados e prints na **seção 5**). Em caso de dúvidas na configuração inicial, consulte a **seção 8**.
 
 ## 1. Arquitetura
 
@@ -90,11 +90,59 @@ Fonte: API-Football (api-sports.io)
 ```
 (Valores ilustrativos; o bot só exibe o que a API retornar. Dado ausente aparece como "indisponível" e a regra não dispara.)
 
-## 5. Consumo da API (importante)
+## 5. 📊 Demonstração Visual e Resultados
+
+### ⚡ Alertas Automáticos (Pré-Jogo vs. Ao Vivo)
+Comparação entre os dois modos de monitoramento estatístico disparados pelo bot:
+
+| Análise Pré-Jogo (Histórico) | Análise Ao Vivo (Tempo Real) |
+| :---: | :---: |
+| ![Análise Pré-Jogo](assets/analise_pre_jogo.jpeg) | ![Análise Ao Vivo](assets/analise_ao_vivo.jpeg) |
+
+---
+
+### 🤖 Interação, Customização e Monitoramento
+Exemplos dos principais comandos de consulta, gestão de regras JSON e observabilidade da API:
+
+| Listagem de Jogos (`/jogos`) | Consulta Sob Demanda (`/analisar`) |
+| :---: | :---: |
+| ![Comando Jogos](assets/comando_jogos.jpeg) | ![Comando Analisar](assets/comando_analisar.jpeg) |
+
+| Regras Customizáveis (`/regras` e `/regra_add`) | Saúde da API e Histórico (`/status` e `/historico`) |
+| :---: | :---: |
+| ![Comando Regras](assets/comando_regras.jpeg) | ![Comando Status e Histórico](assets/comando_status_historico.jpeg) |
+
+---
+
+### 📢 Validação em Canal Real (Amostra Piloto)
+Para validar o motor estatístico fora do ambiente de testes, o bot foi conectado a um canal de monitoramento no Telegram, onde foram emitidos **8 alertas** baseados nos critérios configurados:
+
+| Alerta Emitido pelo Bot | Critério Confirmado (Green) | Critério Não Confirmado (Red) |
+| :---: | :---: | :---: |
+| ![Alerta Emitido](assets/canal_alerta_enviado.jpeg) | ![Resultado Green](assets/canal_resultado_green.jpeg) | ![Resultado Red](assets/canal_resultado_red.jpeg) |
+
+#### Resumo da Amostra Observada
+| Total de Alertas | Critérios Confirmados | Critérios Não Confirmados | Taxa de Assertividade |
+| :---: | :---: | :---: | :---: |
+| **8** | **5** | **3** | **62,5%** |
+
+> **Transparência estatística:** A amostra registra integralmente todos os alertas disparados no período piloto, incluindo os 3 cenários em que o critério observado não se converteu no resultado esperado. O sistema reporta dados objetivos da API e não garante resultados futuros.
+
+---
+
+### 🧪 Qualidade de Código e Testes Automatizados
+Execução da suíte de testes unitários e de integração (`pytest`), validando análise estatística, persistência, notificações e cliente HTTP sem dependência de rede:
+
+| 29 testes aprovados com sucesso |
+| :---: |
+| ![Resultados Pytest](assets/pytest_resultados.jpeg) |
+
+
+## 6. Consumo da API (importante)
 
 Cada ciclo ao vivo gasta **1 requisição** (lista) **+ 1 por jogo analisado** (estatísticas). Com `LIVE_INTERVAL_SECONDS=300` e 10 jogos, são ~11 por ciclo, ~130/hora. Em plano de 100 requisições/dia isso acaba em minutos: ajuste `LIVE_INTERVAL_SECONDS`, `MAX_LIVE_MATCHES_PER_CYCLE` e filtre ligas (`/config ligas`). Ao atingir `API_DAILY_LIMIT` o bot para de consultar e registra o motivo em `/status`. O contador é local (zera se reiniciar); confirme o uso real no painel do provedor.
 
-## 6. Servidor (funcionamento contínuo)
+## 7. Servidor (funcionamento contínuo)
 
 Exemplo systemd em Linux (`/etc/systemd/system/futbot.service`, ajuste caminhos e usuário):
 ```
@@ -113,7 +161,7 @@ WantedBy=multi-user.target
 ```
 `sudo systemctl enable --now futbot` · logs: `journalctl -u futbot -f` ou `logs/bot.log`. Rode apenas **uma instância** por token.
 
-## 7. Problemas comuns
+## 8. Problemas comuns
 
 - *"Configuração incompleta"*: faltam variáveis no `.env`.
 - *Bot não responde*: token errado, ou duas instâncias rodando (erro 409 Conflict nos logs).
@@ -121,11 +169,11 @@ WantedBy=multi-user.target
 - *Sem alertas*: confira `/status`, `/regras`, `/config` (pausado? ligas?), e se a API tem estatísticas para a liga.
 - *"limite da API atingido"*: aumente intervalos ou mude de plano.
 
-## 8. Segurança
+## 9. Segurança
 
 Tokens só no `.env` (ignorado pelo git). Os logs não gravam chaves, e o log do `httpx` (que expõe a URL com o token) é silenciado. **Token vazado:** no BotFather use `/revoke` e atualize o `.env`; **chave da API:** gere outra no painel do provedor, revogue a antiga e reinicie. Comandos de regra global exigem ID em `ADMIN_IDS`.
 
-## 9. Limitações e o que depende de configuração externa
+## 10. Limitações e o que depende de configuração externa
 
 Implementado: todos os comandos, modos pré-jogo/ao vivo, regras configuráveis, preferências por usuário persistentes, antiduplicidade, limite diário, retentativas, testes.
 
